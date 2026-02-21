@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Biogas</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+body{
+    margin:0;
+    font-family:Arial, sans-serif;
+    background:#f0f2f5;
+    display:flex;
+    justify-content:center;
+    transition:0.3s;
+}
+
+.app{
+    width:360px;
+    height:720px;
+    background:white;
+    border-radius:25px;
+    box-shadow:0 0 20px rgba(0,0,0,0.15);
+    display:flex;
+    flex-direction:column;
+    overflow:hidden;
+}
+
+.header{
+    padding:18px;
+    text-align:center;
+    font-weight:bold;
+    font-size:18px;
+    border-bottom:1px solid #ddd;
+}
+
+.screen{
+    flex:1;
+    padding:20px;
+    display:none;
+    overflow-y:auto;
+}
+
+.active{display:block;}
+
+.card{
+    background:#f7f7f7;
+    padding:20px;
+    border-radius:18px;
+    margin-bottom:18px;
+}
+
+.grid{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:14px;
+}
+
+.stat-title{
+    font-size:13px;
+    color:#555;
+}
+
+.stat-value{
+    font-size:18px;
+    font-weight:bold;
+    margin-top:5px;
+}
+
+input{
+    width:100%;
+    padding:10px;
+    border-radius:10px;
+    border:1px solid #ccc;
+    margin-top:8px;
+}
+
+button{
+    padding:10px 14px;
+    border:none;
+    border-radius:10px;
+    background:#4CAF50;
+    color:white;
+    font-weight:bold;
+    cursor:pointer;
+    margin-top:12px;
+    width:100%;
+}
+
+/* Navigation */
+.nav{
+    display:flex;
+    justify-content:space-between;
+    padding:14px 18px;
+    border-top:1px solid #ddd;
+    background:#fafafa;
+    gap:18px;
+}
+
+.nav button{
+    flex:1;
+    padding:10px 0;
+    border:none;
+    border-radius:25px;
+    background:#dcdcdc;
+    font-weight:bold;
+    cursor:pointer;
+}
+
+.nav button.active{
+    background:#4CAF50;
+    color:white;
+}
+
+/* Toggle */
+.toggle-row{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+}
+
+.switch{
+    width:50px;
+    height:25px;
+    background:#ccc;
+    border-radius:20px;
+    position:relative;
+    cursor:pointer;
+}
+
+.switch::after{
+    content:"";
+    width:21px;
+    height:21px;
+    background:white;
+    border-radius:50%;
+    position:absolute;
+    top:2px;
+    left:2px;
+    transition:0.3s;
+}
+
+.switch.active{
+    background:#4CAF50;
+}
+
+.switch.active::after{
+    left:27px;
+}
+
+/* Dark Mode */
+.dark{
+    background:#1e1e1e !important;
+    color:white;
+}
+
+.dark .app{
+    background:#2c2c2c;
+}
+
+.dark .card{
+    background:#3a3a3a;
+}
+
+.dark .nav{
+    background:#2c2c2c;
+}
+</style>
+</head>
+
+<body>
+
+<div class="app">
+
+<div class="header">SMART BIOGAS</div>
+
+<!-- HOME -->
+<div id="home" class="screen active">
+    <h3>Dashboard</h3>
+
+    <div class="card">
+        <div class="stat-value">Gas Level: 65%</div>
+        <div class="stat-title">Today's Production: 0.036 m³</div>
+    </div>
+
+    <div class="grid">
+        <div class="card">
+            <div class="stat-title">Temperature</div>
+            <div class="stat-value">35°C</div>
+        </div>
+        <div class="card">
+            <div class="stat-title">pH Level</div>
+            <div class="stat-value">7.2</div>
+        </div>
+        <div class="card">
+            <div class="stat-title">Moisture</div>
+            <div class="stat-value">58%</div>
+        </div>
+        <div class="card">
+            <div class="stat-title">Pressure</div>
+            <div class="stat-value">Normal</div>
+        </div>
+    </div>
+</div>
+
+<!-- PRODUCTION -->
+<div id="production" class="screen">
+    <h3>Production Analysis</h3>
+
+    <div class="card">
+        <canvas id="barChart" height="150"></canvas>
+        <p id="selectedValue" style="text-align:center;font-weight:bold;margin-top:10px;"></p>
+    </div>
+</div>
+
+<!-- PROFILE -->
+<div id="profile" class="screen">
+    <h3>User Profile</h3>
+
+    <div class="card" style="text-align:center;">
+        <img src="https://i.ibb.co/LX2hRbLM/user-profile-icon-vector-avatar-600nw-2558760599.jpg"style="width:110px;height:110px;border-radius:50%;object-fit:cover;margin-bottom:15px;">
+
+        <div class="stat-value" id="userName">Nikhil Sawant</div>
+
+        <input type="text" id="nameInput" placeholder="Edit Name">
+        <input type="file" id="imageInput">
+        <button onclick="updateProfile()">Save Profile</button>
+    </div>
+
+    <div class="card">
+        <div class="toggle-row">
+            <div class="stat-value">Dark Mode</div>
+            <div class="switch" id="themeSwitch" onclick="toggleTheme()"></div>
+        </div>
+    </div>
+</div>
+
+<!-- NAVIGATION -->
+<div class="nav">
+    <button class="active" onclick="show('home',this)">Home</button>
+    <button onclick="show('production',this)">Production</button>
+    <button onclick="show('profile',this)">Profile</button>
+</div>
+
+</div>
+
+<script>
+function show(id,btn){
+    document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+
+    document.querySelectorAll('.nav button').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+}
+
+// Small Production Values (0.030 – 0.040)
+let productionData=[0.032,0.038,0.034,0.036,0.031,0.039,0.035];
+let colors=productionData.map(()=>"#b3d1ff");
+
+let ctx=document.getElementById('barChart').getContext('2d');
+
+let chart=new Chart(ctx,{
+    type:'bar',
+    data:{
+        labels:['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],
+        datasets:[{
+            data:productionData,
+            backgroundColor:colors,
+            borderRadius:0
+        }]
+    },
+    options:{
+        animation:{duration:1000},
+        plugins:{legend:{display:false}},
+        scales:{
+            y:{
+                beginAtZero:true,
+                suggestedMax:0.05,
+                ticks:{
+                    callback:(value)=> value.toFixed(3)
+                }
+            }
+        },
+        onClick:(e,el)=>{
+            if(el.length>0){
+                let index=el[0].index;
+                colors=productionData.map(()=>"#b3d1ff");
+                colors[index]="#003366";
+                chart.data.datasets[0].backgroundColor=colors;
+                document.getElementById("selectedValue").innerText=
+                    "Selected: "+productionData[index].toFixed(3)+" m³";
+                chart.update();
+            }
+        }
+    }
+});
+
+// Profile Update
+function updateProfile(){
+    let name=document.getElementById("nameInput").value;
+    let image=document.getElementById("imageInput").files[0];
+
+    if(name){
+        document.getElementById("userName").innerText=name;
+    }
+
+    if(image){
+        let reader=new FileReader();
+        reader.onload=function(e){
+            document.getElementById("profilePic").src=e.target.result;
+        }
+        reader.readAsDataURL(image);
+    }
+
+    alert("Profile Updated!");
+}
+
+// Dark Mode
+function toggleTheme(){
+    document.body.classList.toggle("dark");
+    document.getElementById("themeSwitch").classList.toggle("active");
+}
+</script>
+
+</body>
+</html>
